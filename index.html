@@ -1,0 +1,1235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#4b3022">
+  <title>☕타이거 커피 주문 </title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f7f3ee;
+      color: #2b211a;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* PC 화면(768px 이상)에서 아이폰 / 갤럭시 표준 해상도 프레임 미리보기 지원 */
+    @media (min-width: 768px) {
+      body.preview-desktop {
+        background-color: #e6dfd7;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        min-height: 100vh;
+        padding-bottom: 24px;
+      }
+      .app-viewport {
+        transition: width 0.25s ease, height 0.25s ease, border-radius 0.25s ease;
+        background-color: #f7f3ee;
+        position: relative;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .app-viewport.mode-full {
+        width: 100%;
+        max-width: 480px;
+        min-height: calc(100vh - 64px);
+        border-radius: 24px;
+        border: 1px solid #d6c8bc;
+        box-shadow: 0 12px 35px -10px rgba(75, 48, 34, 0.18);
+      }
+      .app-viewport.mode-iphone {
+        width: 390px;
+        height: 844px;
+        border-radius: 46px;
+        border: 11px solid #231812;
+        box-shadow: 0 25px 60px -15px rgba(43, 33, 26, 0.42), 0 0 0 2px #5c4638;
+      }
+      .app-viewport.mode-galaxy {
+        width: 360px;
+        height: 800px;
+        border-radius: 34px;
+        border: 9px solid #1e1916;
+        box-shadow: 0 25px 60px -15px rgba(43, 33, 26, 0.42), 0 0 0 2px #5c4638;
+      }
+      .app-viewport.mode-iphone .scroll-area,
+      .app-viewport.mode-galaxy .scroll-area {
+        flex: 1;
+        overflow-y: auto;
+      }
+      .app-viewport.mode-iphone .sticky-bottom-bar,
+      .app-viewport.mode-galaxy .sticky-bottom-bar {
+        position: absolute;
+      }
+    }
+
+    /* 실제 스마트폰 화면에서는 여백 없이 전체 화면 사용 */
+    @media (max-width: 767px) {
+      .app-viewport {
+        width: 100% !important;
+        min-height: 100dvh !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="preview-desktop">
+
+  <!-- PC 데스크톱 환경 전용: 아이폰 / 갤럭시 표준 화면 전환 바 (실제 폰에서는 자동 숨김) -->
+  <div id="deviceSwitcherBar" class="hidden md:flex items-center justify-between gap-2 w-full max-w-xl px-4 py-2 my-2.5 bg-[#362218] text-[#f8ede4] rounded-2xl shadow-md text-xs">
+    <span class="font-bold flex items-center gap-1.5">📱 표준 모바일 화면 확인</span>
+    <div class="flex items-center gap-1 bg-[#4b3022] p-1 rounded-xl">
+      <button type="button" data-view-mode="iphone" class="mode-btn px-2.5 py-1.5 rounded-lg font-extrabold bg-[#fee500] text-[#191919] transition">
+        🍎 iPhone (390×844)
+      </button>
+      <button type="button" data-view-mode="galaxy" class="mode-btn px-2.5 py-1.5 rounded-lg font-semibold text-[#eadbd0] hover:text-white transition">
+        🤖 Galaxy (360×800)
+      </button>
+      <button type="button" data-view-mode="full" class="mode-btn px-2.5 py-1.5 rounded-lg font-semibold text-[#eadbd0] hover:text-white transition">
+        전체 모바일
+      </button>
+    </div>
+  </div>
+
+  <!-- 메인 모바일 앱 컨테이너 -->
+  <div id="appViewport" class="app-viewport mode-iphone">
+
+    <!-- PC 미리보기 전용 상단 노치 / 펀치홀 상태바 -->
+    <div id="simStatusBar" class="hidden md:flex items-center justify-between px-6 pt-2 pb-1 bg-[#4b3022] text-white text-[11px] font-bold shrink-0 select-none">
+      <span id="simClock">09:41</span>
+      <div id="simNotch" class="w-24 h-4 bg-[#1c120c] rounded-full flex items-center justify-end pr-2">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#3d291e]"></span>
+      </div>
+      <span class="text-[10px]">5G · 100%</span>
+    </div>
+
+    <!-- 스크롤 가능한 본문 영역 -->
+    <div id="mainScrollArea" class="scroll-area pb-28">
+
+      <!-- 상단 헤더 -->
+      <header class="bg-[#4b3022] text-white px-4 pt-4 pb-4 shadow-md" style="padding-top: max(16px, var(--safe-top));">
+        <div class="flex items-center justify-between gap-2">
+          <h1 class="text-lg font-extrabold tracking-tight flex items-center gap-1.5">
+            <span>☕</span> 타이거 커피 주문
+          </h1>
+          <a href="#aggregatePanel"
+            class="shrink-0 text-[11px] bg-[#694532] active:bg-[#7a523c] text-[#f8ede4] px-3 py-2 rounded-full font-bold transition min-h-[36px] flex items-center">
+            📊 취합창 바로가기 ↓
+          </a>
+        </div>
+        <p class="mt-2 text-[11px] text-[#eadbd0] leading-relaxed">
+          ① 이름 입력 → ② 음료 <b>[담기 +]</b> 시 아래 <b>④ 실시간 취합창에 자동 누적</b>됩니다.<br>
+          단톡방 주문 내역을 통째로 붙여넣어도 자동 합산됩니다.
+        </p>
+      </header>
+
+      <main class="px-3 pt-3.5 space-y-3.5">
+
+        <!-- ① 주문자 입력 -->
+        <section class="bg-white border border-[#e6dcd2] rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-extrabold text-[#3c2418] flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-[#4b3022] text-white text-[11px] flex items-center justify-center">1</span>
+              주문자 이름
+            </h2>
+            <span class="text-[11px] text-[#8c7d72] bg-[#f7f3ee] px-2 py-0.5 rounded-md">자동 저장</span>
+          </div>
+          <!-- text-base(16px) 적용으로 아이폰 Safari 입력 시 자동 화면 확대(Auto-zoom) 방지 -->
+          <input id="person" type="text" placeholder="이름 또는 부서 (예: 홍길동 / 인프라팀)"
+            class="w-full h-12 border border-[#d6c8bc] rounded-xl px-3.5 text-base font-medium focus:outline-none focus:border-[#4b3022] focus:ring-2 focus:ring-[#4b3022]/15 bg-[#fcfaf8]">
+        </section>
+
+        <!-- ② 메뉴 선택 -->
+        <section class="bg-white border border-[#e6dcd2] rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-extrabold text-[#3c2418] flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-[#4b3022] text-white text-[11px] flex items-center justify-center">2</span>
+              메뉴 선택
+            </h2>
+            <span id="menuCount" class="text-xs font-bold text-[#7c6d63]">전체 메뉴</span>
+          </div>
+
+          <!-- 카테고리 탭 -->
+          <div id="tabs" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1.5 mb-2"></div>
+
+          <!-- 빠른 필터 칩 + 검색창 -->
+          <div class="space-y-2 mb-3">
+            <div class="flex gap-1.5">
+              <button type="button" id="filterDecaf"
+                class="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border border-[#dfd3c7] bg-[#faf7f4] text-[#5c4c41] transition">
+                🌿 디카페인만
+              </button>
+              <button type="button" id="filterNew"
+                class="flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border border-[#dfd3c7] bg-[#faf7f4] text-[#5c4c41] transition">
+                ✨ NEW 메뉴
+              </button>
+            </div>
+            <div class="relative">
+              <!-- text-base(16px)로 모바일 입력 줌 방지 -->
+              <input id="search" type="text" placeholder="음료 검색 (예: 아메리카노, 흑임자, 에이드...)"
+                class="w-full h-11 border border-[#d6c8bc] rounded-xl pl-3.5 pr-16 text-base focus:outline-none focus:border-[#4b3022] bg-[#fcfaf8]">
+              <button type="button" id="clearSearch"
+                class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-xs font-bold text-[#6e5f55] bg-[#efe7df] px-2.5 py-1.5 rounded-lg">
+                지우기
+              </button>
+            </div>
+          </div>
+
+          <!-- 모바일 최적화 1열 메뉴 리스트 -->
+          <div id="menu" class="grid grid-cols-1 gap-2 max-h-[380px] overflow-y-auto pr-0.5"></div>
+
+          <div class="mt-3 pt-2.5 border-t border-[#f0e8e0] text-[11px] text-[#7c6d63] space-y-1 leading-relaxed">
+            <p>• 커피·라떼(ICE전용 제외) 및 쌍화·계피생강·대추차는 <b>ICE 선택 시 +500원</b>이 자동 합산됩니다.</p>
+            <p>• <b>슬래시(/) 맛 선택, 에이드 베이스, 요청 메모</b>는 ③번 장바구니에서 설정하며 취합창에 즉시 반영됩니다.</p>
+          </div>
+        </section>
+
+        <!-- ③ 내 주문 내역 & 옵션 설정 -->
+        <section id="orderSection" class="bg-white border border-[#e6dcd2] rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-1.5 mb-2 flex-wrap">
+            <h2 class="text-sm font-extrabold text-[#3c2418] flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-[#4b3022] text-white text-[11px] flex items-center justify-center">3</span>
+              내 주문 &amp; 옵션
+            </h2>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="nextPersonBtn"
+                class="min-h-[36px] text-[11px] text-[#265c33] bg-[#eef7ee] active:bg-[#dff0df] font-bold px-2.5 py-1.5 rounded-lg transition">
+                👤 다음 사람 담기
+              </button>
+              <button type="button" id="reset"
+                class="min-h-[36px] text-[11px] text-[#a63f33] bg-[#fdf2f0] font-bold px-2.5 py-1.5 rounded-lg transition">
+                비우기
+              </button>
+            </div>
+          </div>
+
+          <div id="orders" class="divide-y divide-[#efe7df]"></div>
+
+          <!-- 합계 표시 -->
+          <div class="mt-3 pt-3 border-t-2 border-[#e6dcd2] flex items-end justify-between">
+            <div>
+              <div class="text-[11px] text-[#7c6d63]">내 주문 예상 합계</div>
+              <div id="total" class="text-xl font-extrabold text-[#4b3022] tracking-tight">0원</div>
+            </div>
+            <div id="count" class="text-xs font-bold text-[#5c4c41] bg-[#f5efe9] px-3 py-1.5 rounded-full">0잔</div>
+          </div>
+
+          <!-- 공유 및 내보내기 버튼 -->
+          <div class="mt-3.5 grid grid-cols-3 gap-2">
+            <button type="button" id="share"
+              class="col-span-2 min-h-[48px] bg-[#fee500] active:bg-[#f5dc00] active:scale-[0.99] text-[#191919] font-extrabold py-3 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-sm transition">
+              <span>💬</span> 내 주문 카톡 공유
+            </button>
+            <button type="button" id="csv"
+              class="min-h-[48px] bg-[#f2ebe4] active:bg-[#e6dcd2] text-[#4b3022] font-bold py-3 px-2 rounded-xl text-xs transition">
+              📥 CSV
+            </button>
+          </div>
+        </section>
+
+        <!-- ④ 실시간 주문 취합 & 뿌리기 -->
+        <section id="aggregatePanel" class="bg-white border border-[#e6dcd2] rounded-2xl p-3.5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-extrabold text-[#3c2418] flex items-center gap-1.5">
+              <span class="w-5 h-5 rounded-full bg-[#8c4a27] text-white text-[11px] flex items-center justify-center">4</span>
+              실시간 취합 &amp; 뿌리기
+            </h2>
+            <span class="text-[10px] bg-[#eef7ee] text-[#265c33] px-2 py-0.5 rounded-md font-bold">⚡ 자동 누적</span>
+          </div>
+
+          <p class="text-[11px] text-[#6e5f55] leading-relaxed mb-2.5">
+            위에서 음료를 <b>[담기 +]</b> 하면 아래 목록에 <b>자동 누적·합산</b>됩니다.<br>
+            단톡방 대화를 통째로 붙여넣어도 함께 취합됩니다.
+          </p>
+
+          <textarea id="chatMessages" rows="4"
+            placeholder="담은 주문이 자동 누적됩니다. 단톡방 대화를 추가로 붙여넣어도 됩니다!"
+            class="w-full border border-[#d6c8bc] rounded-xl p-3 text-sm focus:outline-none focus:border-[#4b3022] bg-[#fcfaf8] leading-relaxed"></textarea>
+
+          <!-- 중복 제거 옵션 -->
+          <div class="mt-2 flex items-center justify-between text-xs text-[#6e5f55]">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none min-h-[36px]">
+              <input id="dedupeToggle" type="checkbox" checked class="rounded accent-[#4b3022] w-4 h-4">
+              <span>동일한 주문 메시지 중복 자동 제외</span>
+            </label>
+          </div>
+
+          <div class="mt-2 grid grid-cols-3 gap-2">
+            <button type="button" id="aggregate"
+              class="col-span-2 min-h-[46px] bg-[#4b3022] active:bg-[#3a2419] text-white font-bold py-2.5 px-3 rounded-xl text-xs shadow-sm transition">
+              📊 수동 재취합 반영
+            </button>
+            <button type="button" id="clearAggregate"
+              class="min-h-[46px] bg-[#f2ebe4] active:bg-[#e6dcd2] text-[#5c4d43] font-semibold py-2.5 px-2 rounded-xl text-xs transition">
+              전체 초기화
+            </button>
+          </div>
+
+          <!-- 취합 결과 출력 영역 -->
+          <div id="aggregateResult" class="mt-3.5"></div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- 모바일 하단 고정 요약 바 (iPhone Safe Area 대응) -->
+    <div class="sticky-bottom-bar fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-[#e2d6ca] px-3.5 pt-2.5 shadow-lg z-40"
+      style="padding-bottom: max(10px, var(--safe-bottom));">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="min-w-0">
+          <div class="text-[11px] text-[#7c6d63] truncate" id="stickySummary">위 메뉴판에서 음료를 선택해 주세요</div>
+          <div class="text-sm font-extrabold text-[#4b3022]" id="stickyTotal">0원 (0잔)</div>
+        </div>
+        <button type="button" id="stickyShare"
+          class="shrink-0 min-h-[44px] bg-[#fee500] active:bg-[#f5dc00] active:scale-[0.98] text-[#191919] font-extrabold text-xs px-3.5 py-2.5 rounded-xl shadow-sm transition">
+          💬 카톡 주문 복사
+        </button>
+      </div>
+    </div>
+
+    <!-- 커스텀 토스트 알림 -->
+    <div id="toast" class="fixed top-14 left-1/2 -translate-x-1/2 z-50 hidden max-w-[90vw] bg-[#291d16] text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl text-center"></div>
+
+    <!-- 인앱 브라우저 클립보드 폴백 모달 -->
+    <div id="copyFallbackModal" class="fixed inset-0 bg-black/50 z-50 hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-4 shadow-2xl">
+        <h3 class="font-bold text-sm text-[#3c2418] mb-1">📋 아래 텍스트를 복사해 단톡방에 붙여넣으세요</h3>
+        <p class="text-xs text-[#7c6d63] mb-2.5">현재 환경에서는 수동 복사가 필요합니다.</p>
+        <textarea id="fallbackTextarea" rows="6" readonly class="w-full border border-[#d6c8bc] rounded-xl p-2.5 text-xs bg-[#fcfaf8]"></textarea>
+        <div class="mt-3 flex gap-2">
+          <button type="button" id="manualCopyBtn" class="flex-1 min-h-[44px] bg-[#4b3022] text-white font-bold py-2.5 rounded-xl text-xs">전체 선택 &amp; 복사</button>
+          <button type="button" id="closeModalBtn" class="min-h-[44px] px-4 py-2.5 bg-[#f2ebe4] text-[#4b3022] font-bold rounded-xl text-xs">닫기</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+  // 1. 메뉴 데이터 (원본 100% 보존)
+  const menuData = [
+    // [커피·라떼] - 상단 12종 (Large / King, HOT/ICE, ICE +500)
+    { cat: "커피·라떼", name: "에스프레소", prices: [1500, 2000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "아메리카노", prices: [1500, 2000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "오늘의 커피", prices: [2000, 2500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "디카페인", prices: [2500, 3000], temp: "hotice", iceExtra: 500, decaf: true },
+    { cat: "커피·라떼", name: "디카페인 라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500, decaf: true },
+    { cat: "커피·라떼", name: "카페라떼", prices: [2500, 3000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "바닐라라떼", prices: [2800, 3300], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "카라멜라떼", prices: [2800, 3300], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "연유라떼", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "카푸치노", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "카페모카", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "바나나 모카 라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+
+    // 아이스 더치 (ICE 전용)
+    { cat: "커피·라떼", name: "아이스 더치커피", prices: [3000, 3500], temp: "ice" },
+    { cat: "커피·라떼", name: "아이스 더치라떼", prices: [3500, 4000], temp: "ice" },
+
+    // 논커피 라떼 & 아이스티
+    { cat: "커피·라떼", name: "밤라떼", prices: [4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "시나몬 단호박 라떼", prices: [4000], temp: "hotice", iceExtra: 500, tag: "NEW" },
+    { cat: "커피·라떼", name: "복숭아 / 레몬 아이스티", prices: [2400, 2900], temp: "ice", variants: ["복숭아 아이스티", "레몬 아이스티"] },
+    { cat: "커피·라떼", name: "제로 매실 아이스티", prices: [2000, 2500], temp: "ice" },
+    { cat: "커피·라떼", name: "쑥라떼", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "곡물라떼", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "초코라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "그린티라떼", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "호지차라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "밀크티", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "자스민 그린 밀크티", prices: [3000, 3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "토피넛라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "민트초코라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "땅콩라떼 / 흑임자라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500, variants: ["땅콩라떼", "흑임자라떼"] },
+    { cat: "커피·라떼", name: "초당 옥수수라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "고구마라떼", prices: [3500, 4000], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "우베라떼", prices: [3500], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "우베 블루베리 라떼", prices: [4300], temp: "hotice", iceExtra: 500 },
+    { cat: "커피·라떼", name: "딸기라떼 / 망고라떼", prices: [3800], temp: "ice", variants: ["딸기라떼", "망고라떼"] },
+
+    // [차·티]
+    { cat: "차·티", name: "녹차", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "자스민", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "호지 카카오닙스", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "페퍼민트", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "얼그레이", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "카모마일", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "루이보스", prices: [2500], temp: "hotice" },
+    { cat: "차·티", name: "루이보스카라멜", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "루이보스바닐라", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "피치 & 패션후르츠", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "베리모히또", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "파인애플 & 망고", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "터키쉬 애플", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "히비스커스", prices: [2500], temp: "hotice", decaf: true },
+    { cat: "차·티", name: "굿 브레스", prices: [2500], temp: "hotice", decaf: true },
+
+    // 전통차 & 과일차
+    { cat: "차·티", name: "유자차 / 레몬차", prices: [2500, 3000], temp: "hotice", variants: ["유자차", "레몬차"] },
+    { cat: "차·티", name: "생강차 / 자몽차", prices: [2500, 3000], temp: "hotice", variants: ["생강차", "자몽차"] },
+    { cat: "차·티", name: "청귤차 / 꿀배 모과차", prices: [2500, 3000], temp: "hotice", variants: ["청귤차", "꿀배 모과차"] },
+    { cat: "차·티", name: "허니자몽블랙티", prices: [3500], temp: "hotice" },
+    { cat: "차·티", name: "쌍화차", prices: [4500], temp: "hotice", iceExtra: 500 },
+    { cat: "차·티", name: "계피생강차", prices: [4500], temp: "hotice", iceExtra: 500 },
+    { cat: "차·티", name: "대추차", prices: [4500], temp: "hotice", iceExtra: 500, tag: "NEW" },
+
+    // [에이드·주스]
+    { cat: "에이드·주스", name: "메론소다 에이드", prices: [3300], temp: "ice", bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "레몬 / 오렌지 에이드", prices: [3800], temp: "ice", variants: ["레몬 에이드", "오렌지 에이드"], bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "자몽 / 청포도 에이드", prices: [3800], temp: "ice", variants: ["자몽 에이드", "청포도 에이드"], bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "애플망고 에이드", prices: [3800], temp: "ice", bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "깔라만시 에이드", prices: [3800], temp: "ice", bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "패션후르츠 에이드", prices: [3800], temp: "ice", bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "오미자 에이드", prices: [3800], temp: "ice", bases: ["사이다", "탄산수"] },
+    { cat: "에이드·주스", name: "체리콕 (콜라)", prices: [3800], temp: "ice" },
+    { cat: "에이드·주스", name: "미숫가루", prices: [3800], temp: "ice" },
+    { cat: "에이드·주스", name: "바나나 주스", prices: [3500], temp: "ice" },
+    { cat: "에이드·주스", name: "뱅쇼", prices: [4000], temp: "hotice", tag: "NEW" },
+    { cat: "에이드·주스", name: "상그리아 (탄산수)", prices: [4300], temp: "ice" },
+
+    // [스무디]
+    { cat: "스무디", name: "유자 스무디", prices: [3500], temp: "ice" },
+    { cat: "스무디", name: "플레인 요거트 스무디", prices: [3500], temp: "ice" },
+    { cat: "스무디", name: "딸기 요거트 스무디", prices: [3500], temp: "ice" },
+    { cat: "스무디", name: "메론 스무디", prices: [4300], temp: "ice" },
+    { cat: "스무디", name: "복숭아 요거트 스무디", prices: [4300], temp: "ice" },
+    { cat: "스무디", name: "블루베리 요거트 스무디", prices: [4300], temp: "ice" }
+  ];
+
+  // 상태 변수
+  let orders = [];
+  let activeCat = "전체";
+  let onlyDecaf = false;
+  let onlyNew = false;
+  let lastSyncedPersonalLines = [];
+
+  const cats = ["전체", "커피·라떼", "차·티", "에이드·주스", "스무디"];
+  const fmt = n => n.toLocaleString("ko-KR") + "원";
+
+  // PC 미리보기 상단 시계 및 기기 전환기 설정
+  function updateSimClock() {
+    const now = new Date();
+    const el = document.getElementById("simClock");
+    if (el) {
+      el.textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    }
+  }
+  updateSimClock();
+  setInterval(updateSimClock, 30000);
+
+  document.querySelectorAll("[data-view-mode]").forEach(btn => {
+    btn.onclick = () => {
+      const mode = btn.dataset.viewMode;
+      const viewport = document.getElementById("appViewport");
+      const notch = document.getElementById("simNotch");
+
+      document.querySelectorAll("[data-view-mode]").forEach(b => {
+        const active = b.dataset.viewMode === mode;
+        b.className = `mode-btn px-2.5 py-1.5 rounded-lg transition ${
+          active ? "font-extrabold bg-[#fee500] text-[#191919]" : "font-semibold text-[#eadbd0] hover:text-white"
+        }`;
+      });
+
+      viewport.classList.remove("mode-iphone", "mode-galaxy", "mode-full");
+      if (mode === "iphone") {
+        viewport.classList.add("mode-iphone");
+        notch.className = "w-24 h-4 bg-[#1c120c] rounded-full flex items-center justify-end pr-2";
+        notch.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#3d291e]"></span>';
+      } else if (mode === "galaxy") {
+        viewport.classList.add("mode-galaxy");
+        notch.className = "w-3 h-3 bg-[#1c120c] rounded-full border border-[#3d291e]";
+        notch.innerHTML = "";
+      } else {
+        viewport.classList.add("mode-full");
+        notch.className = "hidden";
+      }
+    };
+  });
+
+  // 커스텀 토스트 메시지
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2500);
+  }
+
+  // 주문자 이름 localStorage 저장 및 복원
+  const personInput = document.getElementById("person");
+  try {
+    const savedPerson = localStorage.getItem("staff_coffee_person");
+    if (savedPerson) personInput.value = savedPerson;
+    personInput.addEventListener("input", () => {
+      const val = personInput.value.trim();
+      localStorage.setItem("staff_coffee_person", val);
+      orders.forEach(o => { if (val) o.person = val; });
+      renderOrders();
+      syncPersonalOrdersToAggregate();
+    });
+  } catch (e) {}
+
+  // 카테고리 탭 렌더링
+  function renderTabs() {
+    document.getElementById("tabs").innerHTML = cats.map(c => {
+      const isActive = activeCat === c;
+      return `<button type="button" data-cat="${c}"
+        class="shrink-0 min-h-[38px] px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+          isActive
+            ? "bg-[#4b3022] text-white border-[#4b3022] shadow-sm"
+            : "bg-[#faf7f4] text-[#5c4c41] border-[#e2d6ca] active:bg-[#f0e7de]"
+        }">${c}</button>`;
+    }).join("");
+
+    document.querySelectorAll("[data-cat]").forEach(btn => {
+      btn.onclick = () => {
+        activeCat = btn.dataset.cat;
+        renderTabs();
+        renderMenu();
+      };
+    });
+  }
+
+  // 빠른 필터 칩 UI 갱신
+  function updateFilterChips() {
+    const decafBtn = document.getElementById("filterDecaf");
+    const newBtn = document.getElementById("filterNew");
+
+    decafBtn.className = `flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border transition ${
+      onlyDecaf
+        ? "bg-[#2f6f3e] text-white border-[#2f6f3e] shadow-sm"
+        : "bg-[#faf7f4] text-[#5c4c41] border-[#dfd3c7] active:bg-[#f0e7de]"
+    }`;
+
+    newBtn.className = `flex-1 min-h-[40px] px-3 py-2 rounded-xl text-xs font-bold border transition ${
+      onlyNew
+        ? "bg-[#9e3f3f] text-white border-[#9e3f3f] shadow-sm"
+        : "bg-[#faf7f4] text-[#5c4c41] border-[#dfd3c7] active:bg-[#f0e7de]"
+    }`;
+  }
+
+  // 메뉴 카드 렌더링 (모바일 1열 최적화 및 44px 터치 타겟)
+  function renderMenu() {
+    const q = document.getElementById("search").value.trim().toLowerCase();
+    document.getElementById("clearSearch").classList.toggle("hidden", !q);
+
+    const filtered = menuData.filter(x => {
+      if (activeCat !== "전체" && x.cat !== activeCat) return false;
+      if (onlyDecaf && !x.decaf) return false;
+      if (onlyNew && !x.tag) return false;
+      if (q && !x.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+
+    document.getElementById("menuCount").textContent = `${filtered.length}개 메뉴`;
+
+    if (!filtered.length) {
+      document.getElementById("menu").innerHTML =
+        `<div class="py-8 text-center text-xs text-[#8c7d72]">조건에 맞는 메뉴가 없습니다. 필터나 검색어를 초기화해 주세요.</div>`;
+      return;
+    }
+
+    document.getElementById("menu").innerHTML = filtered.map(x => {
+      const idx = menuData.indexOf(x);
+      const priceLabel = x.prices.length === 2
+        ? `Large ${fmt(x.prices[0])} · King ${fmt(x.prices[1])}`
+        : `기본 ${fmt(x.prices[0])}`;
+
+      const badges = [];
+      if (x.tag) badges.push(`<span class="text-[10px] font-extrabold bg-[#9e3f3f] text-white px-1.5 py-0.5 rounded">${x.tag}</span>`);
+      if (x.decaf) badges.push(`<span class="text-[10px] font-bold bg-[#2f6f3e] text-white px-1.5 py-0.5 rounded">디카페인</span>`);
+      if (x.iceExtra) badges.push(`<span class="text-[10px] font-semibold bg-[#e8f2fc] text-[#22588c] px-1.5 py-0.5 rounded">ICE +500</span>`);
+      if (x.temp === "ice") badges.push(`<span class="text-[10px] font-semibold bg-[#eef6fc] text-[#2b6cb0] px-1.5 py-0.5 rounded">ICE전용</span>`);
+      if (x.bases) badges.push(`<span class="text-[10px] font-semibold bg-[#eef7ee] text-[#2f6f3e] px-1.5 py-0.5 rounded">사이다/탄산수</span>`);
+      if (x.variants) badges.push(`<span class="text-[10px] font-semibold bg-[#fdf3e7] text-[#9c5a18] px-1.5 py-0.5 rounded">맛 선택</span>`);
+
+      return `
+        <div role="button" tabindex="0" data-card="${idx}"
+          class="group border border-[#e6dcd2] active:border-[#4b3022] bg-[#fcfaf8] active:bg-white rounded-xl p-3 flex items-center justify-between gap-2.5 cursor-pointer transition min-h-[60px]">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="font-bold text-sm text-[#2b211a]">${x.name}</span>
+              ${badges.join("")}
+            </div>
+            <div class="text-xs text-[#73645a] mt-1 font-medium">${priceLabel}</div>
+          </div>
+          <button type="button" data-add="${idx}"
+            class="shrink-0 min-h-[40px] bg-[#efe5dc] active:bg-[#4b3022] text-[#4b3022] active:text-white font-bold text-xs px-3.5 py-2 rounded-lg transition">
+            담기 +
+          </button>
+        </div>`;
+    }).join("");
+
+    document.querySelectorAll("[data-add]").forEach(btn => {
+      btn.onclick = e => {
+        e.stopPropagation();
+        addItem(Number(btn.dataset.add));
+      };
+    });
+    document.querySelectorAll("[data-card]").forEach(card => {
+      card.onclick = () => addItem(Number(card.dataset.card));
+      card.onkeydown = e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          addItem(Number(card.dataset.card));
+        }
+      };
+    });
+  }
+
+  // 음료 담기 -> 즉시 취합창 누적 반영
+  function addItem(idx) {
+    const person = personInput.value.trim();
+    if (!person) {
+      showToast("⚠️ 먼저 ① 주문자 이름을 입력해 주세요!");
+      personInput.focus();
+      personInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    const m = menuData[idx];
+    const order = {
+      id: Date.now() + Math.random(),
+      person,
+      baseName: m.name,
+      selectedVariant: m.variants ? m.variants[0] : m.name,
+      variants: m.variants || null,
+      bases: m.bases || null,
+      selectedBase: m.bases ? m.bases[0] : null,
+      prices: m.prices,
+      tempType: m.temp,
+      iceExtra: m.iceExtra || 0,
+      size: 0,
+      temperature: m.temp === "ice" ? "ICE" : (m.cat === "차·티" ? "HOT" : "ICE"),
+      qty: 1,
+      memo: ""
+    };
+
+    orders.push(order);
+    renderOrders();
+    syncPersonalOrdersToAggregate();
+    showToast(`✅ [${person}] '${order.selectedVariant}' 담기 완료!`);
+  }
+
+  function calcUnitPrice(o) {
+    let p = o.prices[o.size] || o.prices[0];
+    if (o.temperature === "ICE" && o.iceExtra) {
+      p += o.iceExtra;
+    }
+    return p;
+  }
+
+  function formatItemLabel(o) {
+    let label = o.variants ? o.selectedVariant : o.baseName;
+    const extras = [];
+    if (o.bases && o.selectedBase) extras.push(o.selectedBase);
+    if (o.memo && o.memo.trim()) extras.push(o.memo.trim());
+    if (extras.length) {
+      label += ` (${extras.join(", ")})`;
+    }
+    return label;
+  }
+
+  function buildOrderLines() {
+    const fallbackPerson = personInput.value.trim() || "직원";
+    return orders.map(o => {
+      const who = (personInput.value.trim() || o.person || fallbackPerson);
+      const label = formatItemLabel(o);
+      const sizeStr = o.prices.length === 2 ? (o.size === 0 ? "Large" : "King") : "기본";
+      const amount = calcUnitPrice(o) * o.qty;
+      return `[커피주문] ${who} | ${label} | ${o.temperature} | ${sizeStr} | ${o.qty}잔 | ${fmt(amount)}`;
+    });
+  }
+
+  function syncPersonalOrdersToAggregate() {
+    const chatBox = document.getElementById("chatMessages");
+    const existingLines = chatBox.value
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+
+    const remainingLines = [...existingLines];
+    for (const oldLine of lastSyncedPersonalLines) {
+      const idx = remainingLines.indexOf(oldLine);
+      if (idx !== -1) {
+        remainingLines.splice(idx, 1);
+      }
+    }
+
+    const currentLines = buildOrderLines();
+    const mergedLines = [...remainingLines, ...currentLines];
+    chatBox.value = mergedLines.join("\n");
+    lastSyncedPersonalLines = currentLines;
+
+    if (mergedLines.length > 0) {
+      aggregateChatOrders(true);
+    } else {
+      document.getElementById("aggregateResult").innerHTML = "";
+    }
+  }
+
+  // ③ 내 주문 내역 렌더링 (모바일 터치 친화적 2열 그리드 컨트롤)
+  function renderOrders() {
+    const root = document.getElementById("orders");
+    const currentPerson = personInput.value.trim();
+
+    if (!orders.length) {
+      root.innerHTML = `<div class="py-7 text-center text-xs text-[#8c7d72]">아직 담은 음료가 없습니다. 위 메뉴판에서 음료를 선택해 주세요.</div>`;
+    } else {
+      root.innerHTML = orders.map(o => {
+        const unit = calcUnitPrice(o);
+        const subTotal = unit * o.qty;
+        const displayName = formatItemLabel(o);
+
+        return `
+          <div class="py-3 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-bold text-sm text-[#2b211a] leading-snug">
+                  <span class="text-[#8c4a27] mr-1">[${currentPerson || o.person}]</span>${displayName}
+                </div>
+                <div class="text-[11px] text-[#7c6d63] mt-0.5">
+                  단가 ${fmt(unit)} ${o.temperature === "ICE" && o.iceExtra ? "(ICE +500원 포함)" : ""}
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <div class="font-extrabold text-sm text-[#4b3022]">${fmt(subTotal)}</div>
+                <button type="button" data-del="${o.id}" class="text-[11px] text-[#b34034] font-bold py-0.5 px-1">삭제</button>
+              </div>
+            </div>
+
+            <!-- 모바일 터치 최적화 옵션 컨트롤 -->
+            <div class="grid grid-cols-2 gap-1.5 items-center">
+              ${o.variants ? `
+                <select data-variant="${o.id}" class="col-span-2 h-10 border border-[#d6c8bc] rounded-lg px-2.5 text-xs font-bold bg-[#fdf8f3] text-[#4b3022]">
+                  ${o.variants.map(v => `<option value="${v}" ${o.selectedVariant === v ? "selected" : ""}>맛: ${v}</option>`).join("")}
+                </select>
+              ` : ""}
+
+              ${o.bases ? `
+                <select data-base="${o.id}" class="col-span-2 h-10 border border-[#d6c8bc] rounded-lg px-2.5 text-xs font-bold bg-[#f3faf4] text-[#265c33]">
+                  ${o.bases.map(b => `<option value="${b}" ${o.selectedBase === b ? "selected" : ""}>베이스: ${b}</option>`).join("")}
+                </select>
+              ` : ""}
+
+              ${o.prices.length === 2 ? `
+                <select data-size="${o.id}" class="h-10 border border-[#d6c8bc] rounded-lg px-2 text-xs font-semibold bg-white">
+                  <option value="0" ${o.size === 0 ? "selected" : ""}>Large (${fmt(o.prices[0])})</option>
+                  <option value="1" ${o.size === 1 ? "selected" : ""}>King (${fmt(o.prices[1])})</option>
+                </select>
+              ` : `<div class="h-10 flex items-center justify-center text-xs text-[#7c6d63] bg-[#f5efe9] rounded-lg">기본 사이즈</div>`}
+
+              ${o.tempType === "hotice" ? `
+                <select data-temp="${o.id}" class="h-10 border border-[#d6c8bc] rounded-lg px-2 text-xs font-bold ${o.temperature === "ICE" ? "text-[#1d5fa3] bg-[#f2f8ff]" : "text-[#b83b2b] bg-[#fff5f3]"}">
+                  <option value="ICE" ${o.temperature === "ICE" ? "selected" : ""}>ICE ${o.iceExtra ? "(+500)" : ""}</option>
+                  <option value="HOT" ${o.temperature === "HOT" ? "selected" : ""}>HOT</option>
+                </select>
+              ` : `<div class="h-10 flex items-center justify-center text-xs font-bold text-[#1d5fa3] bg-[#f2f8ff] rounded-lg">ICE 전용</div>`}
+
+              <!-- 수량 조절 (40px 터치 버튼) -->
+              <div class="col-span-2 flex items-center justify-between bg-[#faf7f4] border border-[#ebe1d7] rounded-lg px-2.5 py-1">
+                <span class="text-xs font-semibold text-[#6e5f55]">수량 선택</span>
+                <div class="flex items-center gap-2.5">
+                  <button type="button" data-dec="${o.id}" class="w-9 h-9 rounded-lg border border-[#d6c8bc] bg-white font-bold text-base flex items-center justify-center active:bg-[#f2ebe4]">−</button>
+                  <span class="w-6 text-center font-extrabold text-sm">${o.qty}</span>
+                  <button type="button" data-inc="${o.id}" class="w-9 h-9 rounded-lg border border-[#d6c8bc] bg-white font-bold text-base flex items-center justify-center active:bg-[#f2ebe4]">+</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 개별 요청사항 메모 -->
+            <div>
+              <input type="text" data-memo="${o.id}" value="${o.memo.replace(/"/g, "&quot;")}"
+                placeholder="요청사항 메모 (예: 얼음 적게, 연하게, 덜 달게)"
+                class="w-full h-9 border border-[#e6dcd2] rounded-lg px-2.5 text-xs bg-[#fcfaf8] focus:outline-none focus:border-[#4b3022]">
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    root.querySelectorAll("[data-variant]").forEach(el => {
+      el.onchange = () => {
+        const o = orders.find(x => x.id == el.dataset.variant);
+        if (o) { o.selectedVariant = el.value; renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-base]").forEach(el => {
+      el.onchange = () => {
+        const o = orders.find(x => x.id == el.dataset.base);
+        if (o) { o.selectedBase = el.value; renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-size]").forEach(el => {
+      el.onchange = () => {
+        const o = orders.find(x => x.id == el.dataset.size);
+        if (o) { o.size = Number(el.value); renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-temp]").forEach(el => {
+      el.onchange = () => {
+        const o = orders.find(x => x.id == el.dataset.temp);
+        if (o) { o.temperature = el.value; renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-inc]").forEach(el => {
+      el.onclick = () => {
+        const o = orders.find(x => x.id == el.dataset.inc);
+        if (o) { o.qty++; renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-dec]").forEach(el => {
+      el.onclick = () => {
+        const o = orders.find(x => x.id == el.dataset.dec);
+        if (o) { o.qty = Math.max(1, o.qty - 1); renderOrders(); syncPersonalOrdersToAggregate(); }
+      };
+    });
+    root.querySelectorAll("[data-del]").forEach(el => {
+      el.onclick = () => {
+        orders = orders.filter(x => x.id != el.dataset.del);
+        renderOrders();
+        syncPersonalOrdersToAggregate();
+      };
+    });
+    root.querySelectorAll("[data-memo]").forEach(el => {
+      el.oninput = () => {
+        const o = orders.find(x => x.id == el.dataset.memo);
+        if (o) {
+          o.memo = el.value;
+          updateStickyAndTotal();
+          syncPersonalOrdersToAggregate();
+        }
+      };
+      el.onblur = () => renderOrders();
+    });
+
+    updateStickyAndTotal();
+  }
+
+  function updateStickyAndTotal() {
+    const totalAmount = orders.reduce((s, o) => s + calcUnitPrice(o) * o.qty, 0);
+    const totalQty = orders.reduce((s, o) => s + o.qty, 0);
+
+    document.getElementById("total").textContent = fmt(totalAmount);
+    document.getElementById("count").textContent = `${totalQty}잔 · ${orders.length}건`;
+    document.getElementById("stickyTotal").textContent = `${fmt(totalAmount)} (${totalQty}잔)`;
+
+    if (!orders.length) {
+      document.getElementById("stickySummary").textContent = "위 메뉴판에서 음료를 선택해 주세요";
+    } else {
+      const first = formatItemLabel(orders[0]);
+      document.getElementById("stickySummary").textContent =
+        orders.length === 1 ? `${first} (${orders[0].temperature})` : `${first} 외 ${orders.length - 1}건`;
+    }
+  }
+
+  function buildShareMessage() {
+    return buildOrderLines().join("\n");
+  }
+
+  async function copyToClipboard(text, successMsg) {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        showToast(successMsg);
+        return;
+      }
+    } catch (e) {}
+
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+
+    if (ok) {
+      showToast(successMsg);
+    } else {
+      document.getElementById("fallbackTextarea").value = text;
+      const modal = document.getElementById("copyFallbackModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+  }
+
+  function handleShareOrder() {
+    if (!personInput.value.trim()) {
+      showToast("⚠️ ① 주문자 이름을 먼저 입력해 주세요!");
+      personInput.focus();
+      personInput.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+    if (!orders.length) {
+      showToast("⚠️ 먼저 메뉴를 1개 이상 담아주세요!");
+      return;
+    }
+    const msg = buildShareMessage();
+    copyToClipboard(msg, "✅ 주문이 복사되었습니다! 단톡방에 붙여넣어 주세요.");
+  }
+
+  // ④ 단톡방 대화 파싱 및 메뉴별 / 주문자별 취합
+  let latestBroadcastText = "";
+  let latestParsedOrders = [];
+
+  function aggregateChatOrders(silent = false) {
+    const raw = document.getElementById("chatMessages").value;
+    const dedupe = document.getElementById("dedupeToggle").checked;
+    const lines = raw.split(/\r?\n/);
+
+    const parsed = [];
+    const seenSignatures = new Set();
+    let duplicateSkipped = 0;
+    let invalidCount = 0;
+
+    for (const line of lines) {
+      const markerIdx = line.indexOf("[커피주문]");
+      if (markerIdx === -1) continue;
+
+      const payload = line.slice(markerIdx + 6).trim();
+      const parts = payload.split("|").map(s => s.trim());
+      if (parts.length < 6) {
+        invalidCount++;
+        continue;
+      }
+
+      const [person, item, temp, size, qtyText, amountText] = parts;
+      const qtyMatch = qtyText.match(/\d+/);
+      const amountMatch = amountText.replace(/,/g, "").match(/\d+/);
+
+      if (!person || !item || !qtyMatch || !amountMatch) {
+        invalidCount++;
+        continue;
+      }
+
+      const normalized = {
+        person,
+        item,
+        temp: temp.toUpperCase(),
+        size,
+        qty: Number(qtyMatch[0]),
+        amount: Number(amountMatch[0])
+      };
+
+      const sig = `${normalized.person}|${normalized.item}|${normalized.temp}|${normalized.size}|${normalized.qty}|${normalized.amount}`;
+      if (dedupe && seenSignatures.has(sig)) {
+        duplicateSkipped++;
+        continue;
+      }
+      seenSignatures.add(sig);
+      parsed.push(normalized);
+    }
+
+    const out = document.getElementById("aggregateResult");
+    if (!parsed.length) {
+      if (!silent) {
+        out.innerHTML = `
+          <div class="p-3.5 rounded-xl bg-[#fdf3f2] border border-[#f2d0cc] text-xs text-[#9e3f3f] leading-relaxed">
+            <b>[커피주문]</b> 형식의 메시지를 찾지 못했습니다.<br>
+            위에서 음료를 <b>[담기 +]</b> 하거나, 직원들이 올린 단톡방 대화를 그대로 붙여넣어 주세요.
+          </div>`;
+      } else {
+        out.innerHTML = "";
+      }
+      return;
+    }
+
+    latestParsedOrders = parsed;
+
+    const byMenu = {};
+    parsed.forEach(o => {
+      const key = `${o.item}||${o.temp}||${o.size}`;
+      if (!byMenu[key]) {
+        byMenu[key] = {
+          item: o.item,
+          temp: o.temp,
+          size: o.size,
+          qty: 0,
+          amount: 0,
+          people: []
+        };
+      }
+      byMenu[key].qty += o.qty;
+      byMenu[key].amount += o.amount;
+      byMenu[key].people.push(o.qty > 1 ? `${o.person}(${o.qty})` : o.person);
+    });
+
+    const byPerson = {};
+    parsed.forEach(o => {
+      if (!byPerson[o.person]) {
+        byPerson[o.person] = { person: o.person, items: [], qty: 0, amount: 0 };
+      }
+      byPerson[o.person].items.push(`${o.item} [${o.temp}/${o.size}] ${o.qty}잔`);
+      byPerson[o.person].qty += o.qty;
+      byPerson[o.person].amount += o.amount;
+    });
+
+    const sortedMenus = Object.values(byMenu).sort((a, b) => a.item.localeCompare(b.item, "ko"));
+    const sortedPeople = Object.values(byPerson).sort((a, b) => a.person.localeCompare(b.person, "ko"));
+    const totalQty = parsed.reduce((s, o) => s + o.qty, 0);
+    const totalAmount = parsed.reduce((s, o) => s + o.amount, 0);
+
+    latestBroadcastText = [
+      `☕ [커피 주문 최종 취합 결과]`,
+      `참여 인원: ${sortedPeople.length}명 / 총 ${totalQty}잔 (${fmt(totalAmount)})`,
+      `━━━━━━━━━━━━━━━━━━`,
+      `📌 [메뉴별 주문 요약]`,
+      ...sortedMenus.map((g, idx) =>
+        `${idx + 1}. ${g.item} [${g.temp} / ${g.size}] - ${g.qty}잔 (${fmt(g.amount)})\n   └ ${g.people.join(", ")}`
+      ),
+      `━━━━━━━━━━━━━━━━━━`,
+      `👤 [주문자별 내역]`,
+      ...sortedPeople.map(p =>
+        `• ${p.person}: ${p.items.join(", ")} (${fmt(p.amount)})`
+      ),
+      `━━━━━━━━━━━━━━━━━━`,
+      `✅ 총 합계: ${totalQty}잔 / ${fmt(totalAmount)}`
+    ].join("\n");
+
+    out.innerHTML = `
+      <div class="rounded-2xl border border-[#decbb9] bg-[#fcf8f4] p-3 space-y-3">
+        <div class="space-y-2 pb-2.5 border-b border-[#e7d8c9]">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#8c4a27]">실시간 취합 · ${sortedPeople.length}명 참여</span>
+            <span class="text-base font-extrabold text-[#3c2418]">총 ${totalQty}잔 · ${fmt(totalAmount)}</span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" id="copyAggregateBtn"
+              class="col-span-2 min-h-[42px] bg-[#fee500] active:bg-[#f5dc00] text-[#191919] font-extrabold text-xs px-3 py-2 rounded-xl shadow-sm flex items-center justify-center gap-1">
+              <span>📢</span> 취합 결과 카톡 뿌리기
+            </button>
+            <button type="button" id="exportAggregateCsvBtn"
+              class="min-h-[42px] bg-white border border-[#d6c8bc] active:bg-[#f2ebe4] text-[#4b3022] font-bold text-xs px-2 py-2 rounded-xl">
+              📥 CSV
+            </button>
+          </div>
+        </div>
+
+        <!-- 보기 모드 전환 탭 -->
+        <div class="flex gap-1.5">
+          <button type="button" id="viewByMenuBtn"
+            class="flex-1 min-h-[38px] py-2 rounded-lg text-xs font-extrabold bg-[#4b3022] text-white">
+            ☕ 메뉴별 합산 (${sortedMenus.length}종)
+          </button>
+          <button type="button" id="viewByPersonBtn"
+            class="flex-1 min-h-[38px] py-2 rounded-lg text-xs font-bold bg-[#efe7df] text-[#5c4c41]">
+            👤 주문자별 (${sortedPeople.length}명)
+          </button>
+        </div>
+
+        <!-- 메뉴별 테이블 -->
+        <div id="menuSummaryTable" class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#e5d6c7] text-[#6e5f55]">
+                <th class="py-2 pr-1.5">메뉴 / 옵션</th>
+                <th class="py-2 px-1.5 text-center">수량</th>
+                <th class="py-2 pl-1.5 text-right">금액</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#efe4d8]">
+              ${sortedMenus.map(g => `
+                <tr>
+                  <td class="py-2.5 pr-1.5">
+                    <div class="font-bold text-[#2b211a] text-xs">${g.item}</div>
+                    <div class="mt-0.5 flex items-center gap-1">
+                      <span class="font-bold text-[11px] ${g.temp === "ICE" ? "text-[#1d5fa3]" : "text-[#b83b2b]"}">${g.temp}</span>
+                      <span class="text-[11px] text-[#7c6d63]">· ${g.size}</span>
+                    </div>
+                    <div class="text-[11px] text-[#7c6d63] mt-0.5">👤 ${g.people.join(", ")}</div>
+                  </td>
+                  <td class="py-2.5 px-1.5 text-center font-extrabold text-xs text-[#4b3022] whitespace-nowrap">${g.qty}잔</td>
+                  <td class="py-2.5 pl-1.5 text-right font-bold text-xs text-[#2b211a] whitespace-nowrap">${fmt(g.amount)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <!-- 주문자별 테이블 -->
+        <div id="personSummaryTable" class="hidden overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-[#e5d6c7] text-[#6e5f55]">
+                <th class="py-2 pr-2">주문자 / 주문 음료</th>
+                <th class="py-2 pl-2 text-right">합계</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-[#efe4d8]">
+              ${sortedPeople.map(p => `
+                <tr>
+                  <td class="py-2.5 pr-2">
+                    <div class="font-extrabold text-[#4b3022] text-xs">${p.person}</div>
+                    <div class="text-[11px] text-[#5c4c41] mt-0.5 leading-relaxed">${p.items.join("<br>")}</div>
+                  </td>
+                  <td class="py-2.5 pl-2 text-right whitespace-nowrap">
+                    <div class="font-extrabold text-xs text-[#2b211a]">${fmt(p.amount)}</div>
+                    <div class="text-[11px] text-[#7c6d63]">${p.qty}잔</div>
+                  </td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="text-[11px] text-[#7c6d63] flex flex-wrap gap-x-3 gap-y-1 pt-1">
+          ${duplicateSkipped ? `<span>• 중복 메시지 ${duplicateSkipped}건 자동 제외됨</span>` : ""}
+          ${invalidCount ? `<span>• 형식 불일치 줄 ${invalidCount}건 제외됨</span>` : ""}
+        </div>
+      </div>
+    `;
+
+    document.getElementById("copyAggregateBtn").onclick = () => {
+      copyToClipboard(latestBroadcastText, "📢 취합 결과가 복사되었습니다! 단톡방에 붙여넣어 뿌려주세요.");
+    };
+
+    document.getElementById("exportAggregateCsvBtn").onclick = () => {
+      const rows = [
+        ["주문자", "메뉴명", "온도", "사이즈", "수량", "금액"],
+        ...latestParsedOrders.map(o => [o.person, o.item, o.temp, o.size, o.qty, o.amount])
+      ];
+      downloadCsv(rows, "커피주문_취합결과.csv");
+    };
+
+    const viewMenuBtn = document.getElementById("viewByMenuBtn");
+    const viewPersonBtn = document.getElementById("viewByPersonBtn");
+    const menuTable = document.getElementById("menuSummaryTable");
+    const personTable = document.getElementById("personSummaryTable");
+
+    viewMenuBtn.onclick = () => {
+      menuTable.classList.remove("hidden");
+      personTable.classList.add("hidden");
+      viewMenuBtn.className = "flex-1 min-h-[38px] py-2 rounded-lg text-xs font-extrabold bg-[#4b3022] text-white";
+      viewPersonBtn.className = "flex-1 min-h-[38px] py-2 rounded-lg text-xs font-bold bg-[#efe7df] text-[#5c4c41]";
+    };
+
+    viewPersonBtn.onclick = () => {
+      personTable.classList.remove("hidden");
+      menuTable.classList.add("hidden");
+      viewPersonBtn.className = "flex-1 min-h-[38px] py-2 rounded-lg text-xs font-extrabold bg-[#4b3022] text-white";
+      viewMenuBtn.className = "flex-1 min-h-[38px] py-2 rounded-lg text-xs font-bold bg-[#efe7df] text-[#5c4c41]";
+    };
+  }
+
+  function downloadCsv(rows, filename) {
+    const csv = "\ufeff" + rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  // 이벤트 바인딩
+  document.getElementById("search").addEventListener("input", renderMenu);
+  document.getElementById("clearSearch").onclick = () => {
+    document.getElementById("search").value = "";
+    renderMenu();
+  };
+
+  document.getElementById("filterDecaf").onclick = () => {
+    onlyDecaf = !onlyDecaf;
+    updateFilterChips();
+    renderMenu();
+  };
+  document.getElementById("filterNew").onclick = () => {
+    onlyNew = !onlyNew;
+    updateFilterChips();
+    renderMenu();
+  };
+
+  document.getElementById("share").onclick = handleShareOrder;
+  document.getElementById("stickyShare").onclick = handleShareOrder;
+
+  document.getElementById("nextPersonBtn").onclick = () => {
+    if (orders.length > 0) {
+      syncPersonalOrdersToAggregate();
+    }
+    orders = [];
+    lastSyncedPersonalLines = [];
+    personInput.value = "";
+    try { localStorage.removeItem("staff_coffee_person"); } catch (e) {}
+    renderOrders();
+    personInput.focus();
+    personInput.scrollIntoView({ behavior: "smooth", block: "center" });
+    showToast("👤 이전 주문은 취합창에 누적되었습니다. 다음 주문자 이름을 입력해 주세요!");
+  };
+
+  document.getElementById("reset").onclick = () => {
+    if (!orders.length) return;
+    orders = [];
+    renderOrders();
+    syncPersonalOrdersToAggregate();
+    showToast("🗑️ 내 주문 내역을 비웠습니다.");
+  };
+
+  document.getElementById("csv").onclick = () => {
+    if (!orders.length) {
+      showToast("⚠️ 저장할 주문 내역이 없습니다.");
+      return;
+    }
+    const person = personInput.value.trim() || "주문자";
+    const rows = [
+      ["주문자", "메뉴명", "온도", "사이즈", "수량", "단가", "합계금액"],
+      ...orders.map(o => [
+        person,
+        formatItemLabel(o),
+        o.temperature,
+        o.prices.length === 2 ? (o.size === 0 ? "Large" : "King") : "기본",
+        o.qty,
+        calcUnitPrice(o),
+        calcUnitPrice(o) * o.qty
+      ])
+    ];
+    downloadCsv(rows, `커피주문_${person}.csv`);
+  };
+
+  document.getElementById("aggregate").onclick = () => aggregateChatOrders(false);
+  document.getElementById("chatMessages").addEventListener("input", () => aggregateChatOrders(true));
+  document.getElementById("dedupeToggle").addEventListener("change", () => aggregateChatOrders(true));
+
+  document.getElementById("clearAggregate").onclick = () => {
+    document.getElementById("chatMessages").value = "";
+    document.getElementById("aggregateResult").innerHTML = "";
+    lastSyncedPersonalLines = [];
+    showToast("취합창을 전체 초기화했습니다.");
+  };
+
+  document.getElementById("manualCopyBtn").onclick = () => {
+    const ta = document.getElementById("fallbackTextarea");
+    ta.select();
+    document.execCommand("copy");
+    showToast("복사되었습니다!");
+  };
+  document.getElementById("closeModalBtn").onclick = () => {
+    const modal = document.getElementById("copyFallbackModal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  };
+
+  // 초기 렌더링
+  renderTabs();
+  updateFilterChips();
+  renderMenu();
+  renderOrders();
+  </script>
+</body>
+</html>
